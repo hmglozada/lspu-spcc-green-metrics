@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LSPU-SPCC | LoRaWAN Smart Submetering & Green Metrics</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Interactive Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            lspu: {
+              navy: '#0f294a',
+              dark: '#091b33',
+              emerald: '#10b981',
+              gold: '#f59e0b',
+              light: '#f1f5f9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar and smooth transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOAST / NOTIFICATION BANNER (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. LOGIN SCREEN (INITIAL VIEW)                                        -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#091b33] via-[#0f294a] to-[#133b6b] p-4 relative overflow-hidden">
+    <!-- Subtle Decorative Background Circles -->
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 overflow-hidden fade-in">
+      <!-- Top Header Band -->
+      <div class="bg-[#0f294a] px-6 py-7 text-center relative border-b-4 border-amber-500">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg text-white text-2xl">
+          <i class="fa-solid fa-bolt-lightning"></i>
+        </div>
+        <h1 class="text-white font-bold text-xl tracking-tight">LSPU – San Pablo City Campus</h1>
+        <p class="text-slate-300 text-xs mt-1 font-medium tracking-wide uppercase">LoRaWAN Smart Submetering & Green Metrics</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="p-6 sm:p-8 space-y-5">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Username / Campus Email</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i class="fa-solid fa-envelope"></i>
+            </span>
+            <input id="login-email" type="email" required value="admin@lspu.edu.ph"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+              placeholder="admin@lspu.edu.ph" />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i class="fa-solid fa-lock"></i>
+            </span>
+            <input id="login-password" type="password" required value="lspu2026demo"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+              placeholder="••••••••" />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-role" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Access Role</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i class="fa-solid fa-user-shield"></i>
+            </span>
+            <select id="login-role"
+              class="w-full pl-10 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition appearance-none">
+              <option value="Facility Administrator">Facility Administrator (Full Access)</option>
+              <option value="College Representative">College Representative (Monitoring View)</option>
+            </select>
+            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </span>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm">
+          <span>Sign In to Telemetry Portal</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span><i class="fa-solid fa-tower-broadcast text-emerald-500 mr-1"></i> LoRaWAN Edge v1.4</span>
+          <span>Raspberry Pi DB Connected</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN DASHBOARD SHELL (HIDDEN UNTIL LOGIN)                          -->
+  <!-- ===================================================================== -->
+  <div id="dashboard-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- PERSISTENT SIDEBAR (DESKTOP) / DRAWER (MOBILE) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-68 bg-[#0f294a] text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:w-64 shrink-0 transition-transform duration-200 ease-in-out shadow-xl">
+      <div>
+        <!-- Brand Logo -->
+        <div class="h-16 px-5 flex items-center justify-between border-b border-white/10 bg-[#091b33]">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white font-bold shadow">
+              <i class="fa-solid fa-leaf"></i>
+            </div>
+            <div>
+              <div class="font-bold text-sm tracking-tight leading-none">LSPU-SPCC</div>
+              <div class="text-[11px] text-emerald-400 font-medium mt-0.5">Energy & Green Monitor</div>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-300 hover:text-white p-2 rounded-lg">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="p-3 space-y-1.5 mt-2">
+          <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">Main Navigation</div>
+
+          <button onclick="navigateTo('overview')" data-nav="overview"
+            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+            <span>Overview (Home)</span>
+          </button>
+
+          <button onclick="navigateTo('telemetry')" data-nav="telemetry"
+            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">
+            <i class="fa-solid fa-wave-square w-5 text-center"></i>
+            <span>Live Telemetry</span>
+          </button>
+
+          <button onclick="navigateTo('analytics')" data-nav="analytics"
+            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">
+            <i class="fa-solid fa-seedling w-5 text-center"></i>
+            <span>Green Analytics</span>
+          </button>
+
+          <button onclick="navigateTo('records')" data-nav="records"
+            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">
+            <i class="fa-solid fa-table-list w-5 text-center"></i>
+            <span>Historical Records</span>
+          </button>
+
+          <button onclick="navigateTo('settings')" data-nav="settings"
+            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">
+            <i class="fa-solid fa-sliders w-5 text-center"></i>
+            <span>System Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Edge Status & Logout -->
+      <div class="p-4 border-t border-white/10 space-y-3 bg-[#091b33]/60">
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Edge Gateway</span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online
+            </span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">RPi 4B • 4 ESP32 LoRa Nodes</div>
+        </div>
+
+        <button onclick="handleLogout()"
+          class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-300 hover:text-white hover:bg-rose-500/20 border border-rose-500/20 transition">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP HEADER BAR -->
+      <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shadow-xs">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-base sm:text-lg font-bold text-[#0f294a] leading-tight">Campus Energy Overview</h2>
+            <p id="live-clock" class="text-xs text-slate-500 hidden sm:block">Loading system time...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-4">
+          <!-- Gateway Status Pill -->
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            <span>Gateway Online • 4 Nodes Active</span>
+          </div>
+
+          <!-- User Badge -->
+          <div class="flex items-center gap-2.5 pl-2 sm:border-l border-slate-200">
+            <div class="text-right hidden sm:block">
+              <div id="header-user-email" class="text-xs font-bold text-slate-800">admin@lspu.edu.ph</div>
+              <div id="header-user-role" class="text-[11px] text-slate-500">Facility Administrator</div>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-[#0f294a] text-amber-400 flex items-center justify-center font-bold text-sm shadow-xs">
+              <i class="fa-solid fa-user-tie"></i>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- DYNAMIC VIEW CONTAINER -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: OVERVIEW (HOME PAGE)                                    -->
+        <!-- =============================================================== -->
+        <section id="view-overview" class="space-y-6 fade-in">
+
+          <!-- TOP 4 KPI SUMMARY CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- KPI 1: Total Accumulated Energy -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Accumulated Energy</p>
+                  <h3 id="kpi-total-kwh" class="text-2xl font-extrabold text-[#0f294a] mt-1.5">1,428.5 kWh</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-bolt"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                <i class="fa-solid fa-arrow-trend-down"></i>
+                <span>4.2% lower vs. yesterday</span>
+              </div>
+            </div>
+
+            <!-- KPI 2: Estimated Electricity Bill -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Estimated Bill</p>
+                  <h3 id="kpi-total-bill" class="text-2xl font-extrabold text-[#0f294a] mt-1.5">₱16,427.75</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-peso-sign"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+                <span>Rate: <strong id="kpi-rate-display" class="text-slate-700">₱11.50/kWh</strong></span>
+              </div>
+            </div>
+
+            <!-- KPI 3: Carbon Dioxide Emissions -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">CO₂ Emissions</p>
+                  <h3 id="kpi-total-co2" class="text-2xl font-extrabold text-emerald-600 mt-1.5">988.5 kg CO₂e</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-cloud"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+                <span>Factor: <strong id="kpi-factor-display" class="text-slate-700">0.692 kg/kWh</strong></span>
+              </div>
+            </div>
+
+            <!-- KPI 4: Phantom Load & Peak Window -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Phantom Load Waste</p>
+                  <h3 id="kpi-phantom-load" class="text-2xl font-extrabold text-rose-600 mt-1.5">112.4 kWh</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-ghost"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs">
+                <span id="kpi-phantom-cost" class="font-semibold text-rose-600">₱1,292.60 idle</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">Peak: 1–3 PM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- MIDDLE SECTION: COLLEGE ENERGY CONSUMPTION LEADERBOARD -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="p-5 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-[#0f294a] flex items-center gap-2">
+                  <i class="fa-solid fa-trophy text-amber-500"></i>
+                  <span>College Energy Consumption Leaderboard</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Ranked by accumulated consumption across campus submeter nodes</p>
+              </div>
+
+              <!-- Sort Toggle -->
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                <button id="sort-efficient-btn" onclick="setLeaderboardSort('asc')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-[#0f294a] shadow-xs">
+                  Most Efficient (Lowest kWh)
+                </button>
+                <button id="sort-highest-btn" onclick="setLeaderboardSort('desc')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-500 hover:text-slate-800">
+                  Highest Usage
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">Rank</th>
+                    <th class="py-3.5 px-4">College</th>
+                    <th class="py-3.5 px-4 text-right">Accumulated Energy</th>
+                    <th class="py-3.5 px-4 text-right">Estimated Bill</th>
+                    <th class="py-3.5 px-4 text-right">CO₂ Emissions</th>
+                    <th class="py-3.5 px-4 text-center">Trend</th>
+                    <th class="py-3.5 px-5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-tbody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated dynamically via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- BOTTOM SECTION: CONSUMPTION GRAPH OF ALL COLLEGES -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-base font-bold text-[#0f294a]">Comparative Energy Consumption by College</h3>
+                <p id="overview-chart-subtitle" class="text-xs text-slate-500 mt-0.5">Hourly consumption profile (kWh) across COE, CBAA, CCS, and CCJE</p>
+              </div>
+
+              <!-- Filter Tabs: Daily | Weekly | Monthly -->
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                <button onclick="updateOverviewChart('daily')" data-period="daily"
+                  class="overview-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f294a] text-white shadow-xs">
+                  Daily
+                </button>
+                <button onclick="updateOverviewChart('weekly')" data-period="weekly"
+                  class="overview-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                  Weekly
+                </button>
+                <button onclick="updateOverviewChart('monthly')" data-period="monthly"
+                  class="overview-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                  Monthly
+                </button>
+              </div>
+            </div>
+
+            <div class="relative h-72 sm:h-80 w-full">
+              <canvas id="overviewConsumptionChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: LIVE TELEMETRY (REAL-TIME ELECTRICAL PARAMETERS)        -->
+        <!-- =============================================================== -->
+        <section id="view-telemetry" class="hidden space-y-6 fade-in">
+          <!-- Top Controls -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- College Filter Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="filterTelemetry('ALL')" data-tel-filter="ALL"
+                class="tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0f294a] text-white transition">
+                All Colleges (4)
+              </button>
+              <button onclick="filterTelemetry('COE')" data-tel-filter="COE"
+                class="tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                COE
+              </button>
+              <button onclick="filterTelemetry('CBAA')" data-tel-filter="CBAA"
+                class="tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                CBAA
+              </button>
+              <button onclick="filterTelemetry('CCS')" data-tel-filter="CCS"
+                class="tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                CCS
+              </button>
+              <button onclick="filterTelemetry('CCJE')" data-tel-filter="CCJE"
+                class="tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                CCJE
+              </button>
+            </div>
+
+            <!-- Simulate Live Packet Button -->
+            <button onclick="simulateLivePacket()"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs transition active:scale-95">
+              <i class="fa-solid fa-satellite-dish"></i>
+              <span>Simulate Live LoRaWAN Packet</span>
+            </button>
+          </div>
+
+          <!-- Telemetry Cards Grid -->
+          <div id="telemetry-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 3: GREEN ANALYTICS                                         -->
+        <!-- =============================================================== -->
+        <section id="view-analytics" class="hidden space-y-6 fade-in">
+
+          <!-- Peak Usage Identification & Hourly Load Curve -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-[#0f294a]">Campus Load Profile & Peak Usage Identification</h3>
+                <p class="text-xs text-slate-500">24-hour aggregated active demand (kW) highlighting peak demand window (1:00 PM – 3:00 PM)</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-medium">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-emerald-500"></span> Normal Hours</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-amber-500"></span> Peak Demand</span>
+              </div>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="peakLoadChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Two-Column Grid: Phantom Load Estimation & Carbon Footprint -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Phantom / Vampire Load Estimation -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-base font-bold text-[#0f294a]">Phantom / Vampire Load Estimation</h3>
+                  <span id="analytics-offhours-badge" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">10:00 PM – 5:00 AM</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Active operating energy vs. idle standby consumption during non-operating campus hours</p>
+                <div class="relative h-64 w-full">
+                  <canvas id="phantomLoadChart"></canvas>
+                </div>
+              </div>
+              <div id="phantom-summary-box" class="mt-4 p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 text-xs text-rose-900 flex items-center justify-between">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Carbon Footprint Breakdown -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+              <div>
+                <h3 class="text-base font-bold text-[#0f294a]">Carbon Dioxide (CO₂e) Footprint Breakdown</h3>
+                <p class="text-xs text-slate-500 mb-4">Emission share per college and estimated mature trees required for annual offset</p>
+
+                <div id="carbon-breakdown-list" class="space-y-4 mt-2">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <div class="mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0">
+                  <i class="fa-solid fa-tree"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Campus Offset Equivalent</div>
+                  <div id="trees-offset-text" class="text-lg font-extrabold text-emerald-950 mt-0.5">45 Mature Trees / Year</div>
+                  <p class="text-[11px] text-emerald-700">Based on ~21.77 kg CO₂ absorbed per mature tree annually</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 4: HISTORICAL RECORDS                                      -->
+        <!-- =============================================================== -->
+        <section id="view-records" class="hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <!-- Filter Toolbar -->
+            <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 class="text-base font-bold text-[#0f294a]">Raspberry Pi Edge Database Logs</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Historical submeter telemetry records stored on local edge server</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <select id="records-college-filter" onchange="renderHistoricalRecords()"
+                  class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="ALL">All Colleges</option>
+                  <option value="COE">COE – Engineering</option>
+                  <option value="CBAA">CBAA – Business & Accountancy</option>
+                  <option value="CCS">CCS – Computer Studies</option>
+                  <option value="CCJE">CCJE – Criminal Justice</option>
+                </select>
+
+                <select id="records-period-filter" onchange="renderHistoricalRecords()"
+                  class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="Daily">Daily Logs</option>
+                  <option value="Weekly">Weekly Summary</option>
+                  <option value="Monthly">Monthly Billing Cycle</option>
+                </select>
+
+                <button onclick="exportRecordsCSV()"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f294a] hover:bg-[#173c6b] text-white text-xs font-semibold shadow-xs transition">
+                  <i class="fa-solid fa-file-csv"></i>
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Timestamp</th>
+                    <th class="py-3 px-4">College</th>
+                    <th class="py-3 px-4 text-right">Voltage (V)</th>
+                    <th class="py-3 px-4 text-right">Current (A)</th>
+                    <th class="py-3 px-4 text-right">Power (kW)</th>
+                    <th class="py-3 px-4 text-right">PF</th>
+                    <th class="py-3 px-4 text-right">Energy (kWh)</th>
+                    <th class="py-3 px-4 text-right">Bill (₱)</th>
+                    <th class="py-3 px-4 text-right">CO₂ (kg)</th>
+                  </tr>
+                </thead>
+                <tbody id="records-tbody" class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 5: SYSTEM SETTINGS                                         -->
+        <!-- =============================================================== -->
+        <section id="view-settings" class="hidden space-y-6 fade-in">
+          <div class="max-w-3xl bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100">
+              <h3 class="text-base font-bold text-[#0f294a]">Edge Processing & Tariff Configuration</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Update utility rates and green metric constants used across live dashboard calculations</p>
+            </div>
+
+            <form id="settings-form" class="p-5 sm:p-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label for="setting-tariff" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Electricity Tariff Rate (₱ / kWh)
+                  </label>
+                  <input id="setting-tariff" type="number" step="0.01" min="1" required value="11.50"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <p class="text-[11px] text-slate-400 mt-1">Default MERALCO / local distribution commercial rate</p>
+                </div>
+
+                <div>
+                  <label for="setting-emission" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Grid Emission Factor (kg CO₂ / kWh)
+                  </label>
+                  <input id="setting-emission" type="number" step="0.001" min="0.01" required value="0.692"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <p class="text-[11px] text-slate-400 mt-1">Philippine Luzon-Visayas grid emission baseline (DOE)</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+                <div>
+                  <label for="setting-offhours-start" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Phantom Load Window Start
+                  </label>
+                  <input id="setting-offhours-start" type="time" value="22:00"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+
+                <div>
+                  <label for="setting-offhours-end" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Phantom Load Window End
+                  </label>
+                  <input id="setting-offhours-end" type="time" value="05:00"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+
+              <!-- LoRaWAN Node Mapping Info -->
+              <div class="pt-3 border-t border-slate-100">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Registered ESP32 LoRaWAN Submeter Nodes</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="font-bold text-[#0f294a]">NODE-01 (COE)</span>
+                    <span class="text-emerald-600 font-semibold">915 MHz • Active</span>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="font-bold text-[#0f294a]">NODE-02 (CBAA)</span>
+                    <span class="text-emerald-600 font-semibold">915 MHz • Active</span>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="font-bold text-[#0f294a]">NODE-03 (CCS)</span>
+                    <span class="text-emerald-600 font-semibold">915 MHz • Active</span>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="font-bold text-[#0f294a]">NODE-04 (CCJE)</span>
+                    <span class="text-emerald-600 font-semibold">915 MHz • Active</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 flex items-center justify-end gap-3">
+                <button type="submit"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+                  <i class="fa-solid fa-floppy-disk"></i>
+                  <span>Save & Recalculate Metrics</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC & CHARTS                                 -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. GLOBAL APPLICATION STATE
+    // -----------------------------------------------------------------------
+    const appState = {
+      tariffRate: 11.50,      // ₱ per kWh
+      emissionFactor: 0.692,  // kg CO2 per kWh
+      offHoursLabel: '10:00 PM – 5:00 AM',
+      leaderboardSort: 'asc', // 'asc' = Lowest kWh (Most Efficient), 'desc' = Highest Usage
+      overviewPeriod: 'daily',
+      telemetryFilter: 'ALL',
+      colleges: [
+        {
+          code: 'CCJE',
+          name: 'College of Criminal Justice Education',
+          nodeId: 'ESP32-NODE-04',
+          color: '#ef4444',
+          kwh: 268.4,
+          phantomKwh: 18.2,
+          trend: -6.1,
+          voltage: 229.1,
+          current: 12.4,
+          powerKw: 2.75,
+          pf: 0.97,
+          rssi: -78,
+          lastSeen: 'Just now'
+        },
+        {
+          code: 'CBAA',
+          name: 'College of Business, Administration & Accountancy',
+          nodeId: 'ESP32-NODE-02',
+          color: '#f59e0b',
+          kwh: 312.6,
+          phantomKwh: 24.5,
+          trend: -2.8,
+          voltage: 228.5,
+          current: 15.8,
+          powerKw: 3.46,
+          pf: 0.96,
+          rssi: -82,
+          lastSeen: 'Just now'
+        },
+        {
+          code: 'CCS',
+          name: 'College of Computer Studies',
+          nodeId: 'ESP32-NODE-03',
+          color: '#3b82f6',
+          kwh: 395.2,
+          phantomKwh: 36.8,
+          trend: +3.4,
+          voltage: 227.8,
+          current: 21.3,
+          powerKw: 4.56,
+          pf: 0.94,
+          rssi: -74,
+          lastSeen: 'Just now'
+        },
+        {
+          code: 'COE',
+          name: 'College of Engineering',
+          nodeId: 'ESP32-NODE-01',
+          color: '#10b981',
+          kwh: 452.3,
+          phantomKwh: 32.9,
+          trend: -5.0,
+          voltage: 226.9,
+          current: 24.9,
+          powerKw: 4.69,
+          pf: 0.83, // Slightly low PF to demonstrate warning badge
+          rssi: -86,
+          lastSeen: 'Just now'
+        }
+      ]
+    };
+
+    // Historical log records mock dataset
+    const historicalLogs = [
+      { ts: '2026-12-11 14:00', period: 'Daily', code: 'COE', v: 226.9, a: 24.9, kw: 4.69, pf: 0.83, kwh: 452.3 },
+      { ts: '2026-12-11 14:00', period: 'Daily', code: 'CCS', v: 227.8, a: 21.3, kw: 4.56, pf: 0.94, kwh: 395.2 },
+      { ts: '2026-12-11 14:00', period: 'Daily', code: 'CBAA', v: 228.5, a: 15.8, kw: 3.46, pf: 0.96, kwh: 312.6 },
+      { ts: '2026-12-11 14:00', period: 'Daily', code: 'CCJE', v: 229.1, a: 12.4, kw: 2.75, pf: 0.97, kwh: 268.4 },
+      { ts: '2026-12-10 14:00', period: 'Daily', code: 'COE', v: 227.4, a: 26.1, kw: 4.92, pf: 0.84, kwh: 476.1 },
+      { ts: '2026-12-10 14:00', period: 'Daily', code: 'CCS', v: 228.0, a: 20.5, kw: 4.41, pf: 0.95, kwh: 382.2 },
+      { ts: 'Week 49 (Dec 01–07)', period: 'Weekly', code: 'COE', v: 227.2, a: 23.4, kw: 4.45, pf: 0.85, kwh: 2890.4 },
+      { ts: 'Week 49 (Dec 01–07)', period: 'Weekly', code: 'CCS', v: 228.1, a: 19.8, kw: 4.28, pf: 0.94, kwh: 2540.0 },
+      { ts: 'Week 49 (Dec 01–07)', period: 'Weekly', code: 'CBAA', v: 228.9, a: 14.9, kw: 3.27, pf: 0.96, kwh: 1980.5 },
+      { ts: 'Week 49 (Dec 01–07)', period: 'Weekly', code: 'CCJE', v: 229.3, a: 11.8, kw: 2.62, pf: 0.97, kwh: 1695.2 },
+      { ts: 'November 2026', period: 'Monthly', code: 'COE', v: 227.5, a: 22.8, kw: 4.38, pf: 0.86, kwh: 11850.0 },
+      { ts: 'November 2026', period: 'Monthly', code: 'CCS', v: 228.2, a: 19.5, kw: 4.20, pf: 0.95, kwh: 10420.5 },
+      { ts: 'November 2026', period: 'Monthly', code: 'CBAA', v: 228.8, a: 14.5, kw: 3.18, pf: 0.96, kwh: 8120.0 },
+      { ts: 'November 2026', period: 'Monthly', code: 'CCJE', v: 229.0, a: 11.5, kw: 2.55, pf: 0.97, kwh: 6940.8 }
+    ];
+
+    // Chart instances
+    let overviewChart = null;
+    let peakLoadChart = null;
+    let phantomLoadChart = null;
+
+    // -----------------------------------------------------------------------
+    // 2. AUTHENTICATION & NAVIGATION
+    // -----------------------------------------------------------------------
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim() || 'admin@lspu.edu.ph';
+      const role = document.getElementById('login-role').value;
+
+      document.getElementById('header-user-email').textContent = email;
+      document.getElementById('header-user-role').textContent = role;
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard-shell').classList.remove('hidden');
+
+      initDashboard();
+      showToast(`Welcome back, ${role}! Connected to LoRaWAN Gateway.`, 'success');
+    });
+
+    function handleLogout() {
+      document.getElementById('dashboard-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('You have been logged out safely.', 'info');
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    const viewTitles = {
+      overview: 'Campus Energy Overview',
+      telemetry: 'Live Node Electrical Telemetry',
+      analytics: 'Green Metrics & Load Analytics',
+      records: 'Historical Submetering Records',
+      settings: 'System & Tariff Settings'
+    };
+
+    function navigateTo(viewId) {
+      // Hide all views
+      ['overview', 'telemetry', 'analytics', 'records', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+
+      // Show selected view
+      document.getElementById(`view-${viewId}`).classList.remove('hidden');
+      document.getElementById('page-title').textContent = viewTitles[viewId] || 'Dashboard';
+
+      // Update active nav styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === viewId) {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition';
+        }
+      });
+
+      // Render view-specific charts/data
+      if (viewId === 'analytics') {
+        renderGreenAnalytics();
+      } else if (viewId === 'records') {
+        renderHistoricalRecords();
+      } else if (viewId === 'telemetry') {
+        renderTelemetryCards();
+      }
+
+      toggleMobileSidebar(false);
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. OVERVIEW KPIs & LEADERBOARD RENDERING
+    // -----------------------------------------------------------------------
+    function updateAllMetrics() {
+      const totalKwh = appState.colleges.reduce((sum, c) => sum + c.kwh, 0);
+      const totalPhantomKwh = appState.colleges.reduce((sum, c) => sum + c.phantomKwh, 0);
+      const totalBill = totalKwh * appState.tariffRate;
+      const totalCo2 = totalKwh * appState.emissionFactor;
+      const phantomBill = totalPhantomKwh * appState.tariffRate;
+
+      document.getElementById('kpi-total-kwh').textContent = `${totalKwh.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kWh`;
+      document.getElementById('kpi-total-bill').textContent = `₱${totalBill.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('kpi-rate-display').textContent = `₱${appState.tariffRate.toFixed(2)}/kWh`;
+      document.getElementById('kpi-total-co2').textContent = `${totalCo2.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e`;
+      document.getElementById('kpi-factor-display').textContent = `${appState.emissionFactor.toFixed(3)} kg/kWh`;
+      document.getElementById('kpi-phantom-load').textContent = `${totalPhantomKwh.toFixed(1)} kWh`;
+      document.getElementById('kpi-phantom-cost').textContent = `₱${phantomBill.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} idle`;
+
+      renderLeaderboard();
+      renderTelemetryCards();
+      renderHistoricalRecords();
+    }
+
+    function setLeaderboardSort(order) {
+      appState.leaderboardSort = order;
+      const effBtn = document.getElementById('sort-efficient-btn');
+      const highBtn = document.getElementById('sort-highest-btn');
+
+      if (order === 'asc') {
+        effBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-[#0f294a] shadow-xs';
+        highBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-500 hover:text-slate-800';
+      } else {
+        highBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-[#0f294a] shadow-xs';
+        effBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-500 hover:text-slate-800';
+      }
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const sorted = [...appState.colleges].sort((a, b) =>
+        appState.leaderboardSort === 'asc' ? a.kwh - b.kwh : b.kwh - a.kwh
+      );
+
+      const tbody = document.getElementById('leaderboard-tbody');
+      tbody.innerHTML = sorted.map((c, index) => {
+        const rank = index + 1;
+        const bill = c.kwh * appState.tariffRate;
+        const co2 = c.kwh * appState.emissionFactor;
+
+        let rankBadge = `<span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs inline-flex items-center justify-center">${rank}</span>`;
+        if (rank === 1 && appState.leaderboardSort === 'asc') {
+          rankBadge = `<span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-xs inline-flex items-center justify-center ring-2 ring-emerald-400/50"><i class="fa-solid fa-leaf"></i></span>`;
+        } else if (rank === 1 && appState.leaderboardSort === 'desc') {
+          rankBadge = `<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 font-extrabold text-xs inline-flex items-center justify-center ring-2 ring-amber-400/50">1</span>`;
+        }
+
+        const trendHtml = c.trend < 0
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold"><i class="fa-solid fa-arrow-down text-[10px]"></i> ${Math.abs(c.trend)}%</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold"><i class="fa-solid fa-arrow-up text-[10px]"></i> +${c.trend}%</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3.5 px-5">${rankBadge}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${c.color}"></span>
+                <div>
+                  <div class="font-bold text-[#0f294a]">${c.code}</div>
+                  <div class="text-xs text-slate-500 hidden sm:block">${c.name}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold text-slate-800">${c.kwh.toFixed(1)} kWh</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-slate-700">₱${bill.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-emerald-700">${co2.toFixed(1)} kg</td>
+            <td class="py-3.5 px-4 text-center">${trendHtml}</td>
+            <td class="py-3.5 px-5 text-right">
+              <button onclick="jumpToCollegeTelemetry('${c.code}')"
+                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#0f294a] text-slate-700 hover:text-white text-xs font-semibold transition">
+                View Node
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function jumpToCollegeTelemetry(code) {
+      navigateTo('telemetry');
+      filterTelemetry(code);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. OVERVIEW COMPARATIVE CONSUMPTION CHART
+    // -----------------------------------------------------------------------
+    const overviewChartData = {
+      daily: {
+        subtitle: 'Hourly consumption profile (kWh) across COE, CBAA, CCS, and CCJE',
+        labels: ['6 AM', '8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM', '8 PM', '10 PM'],
+        datasets: {
+          COE:  [14, 38, 56, 62, 74, 65, 42, 22, 12],
+          CCS:  [16, 35, 48, 55, 64, 58, 40, 25, 15],
+          CBAA: [10, 28, 42, 46, 52, 44, 26, 14, 9],
+          CCJE: [8,  22, 35, 40, 45, 38, 22, 12, 7]
+        }
+      },
+      weekly: {
+        subtitle: 'Daily total energy consumption (kWh) for the current week',
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: {
+          COE:  [460, 485, 470, 452, 440, 190, 110],
+          CCS:  [405, 415, 398, 395, 388, 175, 105],
+          CBAA: [320, 335, 318, 312, 305, 130, 80],
+          CCJE: [275, 288, 270, 268, 260, 115, 72]
+        }
+      },
+      monthly: {
+        subtitle: 'Monthly accumulated consumption (kWh) over the past 6 months',
+        labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec (MTD)'],
+        datasets: {
+          COE:  [10400, 11200, 11950, 12100, 11850, 5420],
+          CCS:  [9200,  9850,  10300, 10600, 10420, 4740],
+          CBAA: [7400,  7900,  8250,  8310,  8120,  3750],
+          CCJE: [6300,  6750,  7100,  7050,  6940,  3220]
+        }
+      }
+    };
+
+    function updateOverviewChart(period) {
+      appState.overviewPeriod = period;
+      document.querySelectorAll('.overview-period-btn').forEach(btn => {
+        if (btn.dataset.period === period) {
+          btn.className = 'overview-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f294a] text-white shadow-xs';
+        } else {
+          btn.className = 'overview-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+
+      const cfg = overviewChartData[period];
+      document.getElementById('overview-chart-subtitle').textContent = cfg.subtitle;
+
+      const ctx = document.getElementById('overviewConsumptionChart').getContext('2d');
+      if (overviewChart) overviewChart.destroy();
+
+      overviewChart = new Chart(ctx, {
+        type: period === 'daily' ? 'line' : 'bar',
+        data: {
+          labels: cfg.labels,
+          datasets: [
+            {
+              label: 'COE',
+              data: cfg.datasets.COE,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.75)',
+              tension: 0.35,
+              borderWidth: 2.5,
+              borderRadius: 6
+            },
+            {
+              label: 'CCS',
+              data: cfg.datasets.CCS,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.75)',
+              tension: 0.35,
+              borderWidth: 2.5,
+              borderRadius: 6
+            },
+            {
+              label: 'CBAA',
+              data: cfg.datasets.CBAA,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.75)',
+              tension: 0.35,
+              borderWidth: 2.5,
+              borderRadius: 6
+            },
+            {
+              label: 'CCJE',
+              data: cfg.datasets.CCJE,
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.75)',
+              tension: 0.35,
+              borderWidth: 2.5,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12, weight: '600' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f294a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} kWh`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              title: { display: true, text: 'Energy (kWh)', font: { size: 11, weight: '600' } }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. LIVE TELEMETRY VIEW & SIMULATION
+    // -----------------------------------------------------------------------
+    function filterTelemetry(code) {
+      appState.telemetryFilter = code;
+      document.querySelectorAll('.tel-filter-btn').forEach(btn => {
+        if (btn.dataset.telFilter === code) {
+          btn.className = 'tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0f294a] text-white transition';
+        } else {
+          btn.className = 'tel-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        }
+      });
+      renderTelemetryCards();
+    }
+
+    function renderTelemetryCards() {
+      const grid = document.getElementById('telemetry-grid');
+      const filtered = appState.telemetryFilter === 'ALL'
+        ? appState.colleges
+        : appState.colleges.filter(c => c.code === appState.telemetryFilter);
+
+      grid.innerHTML = filtered.map(c => {
+        const pfHealthy = c.pf >= 0.85;
+        const pfBadge = pfHealthy
+          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">Optimal (≥0.85)</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Low PF (&lt;0.85)</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <!-- Card Header -->
+            <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl text-white font-extrabold text-sm flex items-center justify-center shadow-xs" style="background-color: ${c.color}">
+                  ${c.code}
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm text-[#0f294a]">${c.name}</h4>
+                  <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                    <span><i class="fa-solid fa-microchip text-slate-400 mr-1"></i>${c.nodeId}</span>
+                    <span>•</span>
+                    <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-signal mr-1"></i>RSSI ${c.rssi} dBm</span>
+                  </div>
+                </div>
+              </div>
+              <span class="text-[11px] font-medium text-slate-400">${c.lastSeen}</span>
+            </div>
+
+            <!-- 4 Electrical Parameters Grid -->
+            <div class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] font-semibold text-slate-400 uppercase">Voltage</div>
+                <div class="text-lg font-extrabold text-slate-800 mt-1">${c.voltage.toFixed(1)} <span class="text-xs font-semibold text-slate-500">V</span></div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] font-semibold text-slate-400 uppercase">Current</div>
+                <div class="text-lg font-extrabold text-slate-800 mt-1">${c.current.toFixed(1)} <span class="text-xs font-semibold text-slate-500">A</span></div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] font-semibold text-slate-400 uppercase">Active Power</div>
+                <div class="text-lg font-extrabold text-blue-700 mt-1">${c.powerKw.toFixed(2)} <span class="text-xs font-semibold text-blue-500">kW</span></div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] font-semibold text-slate-400 uppercase">Power Factor</div>
+                <div class="text-lg font-extrabold ${pfHealthy ? 'text-emerald-600' : 'text-amber-600'} mt-1">${c.pf.toFixed(2)}</div>
+              </div>
+            </div>
+
+            <!-- Card Footer -->
+            <div class="px-5 py-3 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div>
+                <span class="text-slate-500">Accumulated Energy:</span>
+                <strong class="text-[#0f294a] ml-1">${c.kwh.toFixed(1)} kWh</strong>
+              </div>
+              <div>${pfBadge}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function simulateLivePacket() {
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      appState.colleges.forEach(c => {
+        // Apply realistic slight electrical fluctuations
+        const vDelta = (Math.random() - 0.5) * 1.6;
+        const aDelta = (Math.random() - 0.45) * 1.2;
+        c.voltage = Math.max(220, Math.min(235, +(c.voltage + vDelta).toFixed(1)));
+        c.current = Math.max(5, +(c.current + aDelta).toFixed(1));
+        c.powerKw = +((c.voltage * c.current * c.pf) / 1000).toFixed(2);
+        c.kwh = +(c.kwh + (c.powerKw * 0.05)).toFixed(1);
+        c.rssi = Math.floor(-72 - Math.random() * 16);
+        c.lastSeen = `Updated ${nowStr}`;
+      });
+
+      updateAllMetrics();
+      showToast('Received fresh LoRaWAN uplink packets from all 4 ESP32 nodes.', 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. GREEN ANALYTICS VIEW
+    // -----------------------------------------------------------------------
+    function renderGreenAnalytics() {
+      // 1) Peak Load Curve Chart
+      const hours = ['12 AM','2 AM','4 AM','6 AM','8 AM','10 AM','12 PM','1 PM','2 PM','3 PM','4 PM','6 PM','8 PM','10 PM'];
+      const demandKw = [4.2, 3.9, 3.8, 5.1, 11.4, 14.8, 16.2, 18.9, 19.4, 18.1, 15.3, 10.2, 6.8, 4.7];
+      const barColors = hours.map(h => ['1 PM', '2 PM', '3 PM'].includes(h) ? '#f59e0b' : '#10b981');
+
+      const peakCtx = document.getElementById('peakLoadChart').getContext('2d');
+      if (peakLoadChart) peakLoadChart.destroy();
+      peakLoadChart = new Chart(peakCtx, {
+        type: 'bar',
+        data: {
+          labels: hours,
+          datasets: [{
+            label: 'Campus Active Demand (kW)',
+            data: demandKw,
+            backgroundColor: barColors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f294a',
+              callbacks: {
+                label: (ctx) => ` Demand: ${ctx.parsed.y} kW ${['1 PM','2 PM','3 PM'].includes(ctx.label) ? '(PEAK WINDOW)' : ''}`
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, title: { display: true, text: 'Active Power (kW)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 2) Phantom Load Grouped Chart
+      const labels = appState.colleges.map(c => c.code);
+      const activeKwh = appState.colleges.map(c => +(c.kwh - c.phantomKwh).toFixed(1));
+      const phantomKwh = appState.colleges.map(c => c.phantomKwh);
+
+      const phantomCtx = document.getElementById('phantomLoadChart').getContext('2d');
+      if (phantomLoadChart) phantomLoadChart.destroy();
+      phantomLoadChart = new Chart(phantomCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Operating Hours (kWh)',
+              data: activeKwh,
+              backgroundColor: '#0f294a',
+              borderRadius: 5
+            },
+            {
+              label: 'Off-Hours Phantom Load (kWh)',
+              data: phantomKwh,
+              backgroundColor: '#f43f5e',
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, grid: { color: '#f1f5f9' } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+          }
+        }
+      });
+
+      const totalPhantom = phantomKwh.reduce((a, b) => a + b, 0);
+      const phantomCost = totalPhantom * appState.tariffRate;
+      document.getElementById('analytics-offhours-badge').textContent = appState.offHoursLabel;
+      document.getElementById('phantom-summary-box').innerHTML = `
+        <span><i class="fa-solid fa-circle-info mr-1.5"></i>Total Standby Waste: <strong>${totalPhantom.toFixed(1)} kWh</strong></span>
+        <span class="font-bold">Est. Loss: ₱${phantomCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+      `;
+
+      // 3) Carbon Footprint Breakdown List
+      const totalCo2 = appState.colleges.reduce((sum, c) => sum + (c.kwh * appState.emissionFactor), 0);
+      const carbonList = document.getElementById('carbon-breakdown-list');
+      carbonList.innerHTML = appState.colleges.map(c => {
+        const co2 = c.kwh * appState.emissionFactor;
+        const pct = totalCo2 > 0 ? ((co2 / totalCo2) * 100).toFixed(1) : 0;
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">${c.code} – ${c.name}</span>
+              <span class="text-emerald-700 font-bold">${co2.toFixed(1)} kg CO₂e (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${c.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const treesNeeded = Math.max(1, Math.round(totalCo2 / 21.77));
+      document.getElementById('trees-offset-text').textContent = `${treesNeeded} Mature Trees / Year`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. HISTORICAL RECORDS & CSV EXPORT
+    // -----------------------------------------------------------------------
+    function renderHistoricalRecords() {
+      const collegeFilter = document.getElementById('records-college-filter').value;
+      const periodFilter = document.getElementById('records-period-filter').value;
+
+      const filtered = historicalLogs.filter(row => {
+        const matchCollege = collegeFilter === 'ALL' || row.code === collegeFilter;
+        const matchPeriod = row.period === periodFilter;
+        return matchCollege && matchPeriod;
+      });
+
+      const tbody = document.getElementById('records-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No historical records match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const bill = r.kwh * appState.tariffRate;
+        const co2 = r.kwh * appState.emissionFactor;
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 font-semibold text-slate-800">${r.ts}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-[#0f294a]">${r.code}</span></td>
+            <td class="py-3 px-4 text-right">${r.v.toFixed(1)}</td>
+            <td class="py-3 px-4 text-right">${r.a.toFixed(1)}</td>
+            <td class="py-3 px-4 text-right">${r.kw.toFixed(2)}</td>
+            <td class="py-3 px-4 text-right ${r.pf < 0.85 ? 'text-amber-600 font-bold' : ''}">${r.pf.toFixed(2)}</td>
+            <td class="py-3 px-4 text-right font-bold text-slate-800">${r.kwh.toLocaleString('en-US', { minimumFractionDigits: 1 })}</td>
+            <td class="py-3 px-4 text-right font-semibold text-slate-700">₱${bill.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="py-3 px-4 text-right font-semibold text-emerald-700">${co2.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportRecordsCSV() {
+      const collegeFilter = document.getElementById('records-college-filter').value;
+      const periodFilter = document.getElementById('records-period-filter').value;
+
+      const filtered = historicalLogs.filter(row =>
+        (collegeFilter === 'ALL' || row.code === collegeFilter) && row.period === periodFilter
+      );
+
+      let csv = 'Timestamp,Period,College,Voltage_V,Current_A,Power_kW,Power_Factor,Energy_kWh,Estimated_Bill_PHP,CO2_Emissions_kg\n';
+      filtered.forEach(r => {
+        const bill = (r.kwh * appState.tariffRate).toFixed(2);
+        const co2 = (r.kwh * appState.emissionFactor).toFixed(2);
+        csv += `"${r.ts}","${r.period}","${r.code}",${r.v},${r.a},${r.kw},${r.pf},${r.kwh},${bill},${co2}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `LSPU_SPCC_Energy_${periodFilter}_${collegeFilter}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${filtered.length} records to CSV.`, 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. SYSTEM SETTINGS FORM
+    // -----------------------------------------------------------------------
+    document.getElementById('settings-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const newTariff = parseFloat(document.getElementById('setting-tariff').value);
+      const newEmission = parseFloat(document.getElementById('setting-emission').value);
+      const startTime = document.getElementById('setting-offhours-start').value;
+      const endTime = document.getElementById('setting-offhours-end').value;
+
+      if (!isNaN(newTariff) && newTariff > 0) appState.tariffRate = newTariff;
+      if (!isNaN(newEmission) && newEmission > 0) appState.emissionFactor = newEmission;
+      if (startTime && endTime) appState.offHoursLabel = `${startTime} – ${endTime}`;
+
+      updateAllMetrics();
+      if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+        renderGreenAnalytics();
+      }
+      showToast('System settings saved! All bills and CO₂ calculations updated.', 'success');
+    });
+
+    // -----------------------------------------------------------------------
+    // 9. UTILITIES: LIVE CLOCK & TOAST NOTIFICATIONS
+    // -----------------------------------------------------------------------
+    function startLiveClock() {
+      const clockEl = document.getElementById('live-clock');
+      function tick() {
+        const now = new Date();
+        clockEl.textContent = now.toLocaleDateString('en-US', {
+          weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success'
+        ? 'bg-[#0f294a] border-emerald-400 text-white'
+        : 'bg-slate-800 border-slate-600 text-white';
+      const icon = type === 'success'
+        ? '<i class="fa-solid fa-circle-check text-emerald-400"></i>'
+        : '<i class="fa-solid fa-circle-info text-sky-400"></i>';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-medium fade-in ${bgClass}`;
+      toast.innerHTML = `${icon}<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function initDashboard() {
+      startLiveClock();
+      updateAllMetrics();
+      updateOverviewChart('daily');
+    }
+  </script>
+</body>
+</html>
